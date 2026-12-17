@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Учебные группы — Управление — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="page-header">
+  <h1>Учебные группы</h1>
+</div>
+
+{% if error == 'empty_name' %}
+  <div class="alert">Название группы не может быть пустым.</div>
+{% elif error == 'duplicate' %}
+  <div class="alert">Группа с таким названием уже существует.</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top:0;">Создать группу</h2>
+  <form method="post" action="/admin/groups/create" class="filters" style="margin-bottom:0;">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <div>
+      <label class="muted">Название группы</label><br>
+      <input type="text" name="name" required placeholder="Например: Отдел продаж — Декабрь" style="min-width:240px;">
+    </div>
+    <div style="flex:1; min-width:240px;">
+      <label class="muted">Описание или цель</label><br>
+      <input type="text" name="description" placeholder="Например: Обязательная программа до 25.12" style="width:100%;">
+    </div>
+    <button type="submit" class="btn btn-sm">Создать</button>
+  </form>
+</div>
+
+<div class="card">
+  {% if not groups %}
+    <p class="muted" style="margin:0;">Учебных групп пока нет.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Группа</th>
+            <th>Участники</th>
+            <th>Курсы программы</th>
+            <th>Выполнение</th>
+            <th>Средний балл</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td>
+              <a href="/admin/groups/{{ g.id }}"><strong>{{ g.name }}</strong></a>
+              {% if g.description %}
+                <div class="muted" style="font-size:0.82rem;">{{ g.description }}</div>
+              {% endif %}
+            </td>
+            <td>{{ g.members_count }}</td>
+            <td>{{ g.courses_count }}</td>
+            <td style="min-width:140px;">
+              <div><strong>{{ g.completion_pct }}%</strong></div>
+              <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ g.completion_pct }}%;"></div></div>
+            </td>
+            <td>{{ g.avg_score_fmt }}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <a href="/admin/groups/{{ g.id }}" class="btn btn-secondary btn-sm">Настроить →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

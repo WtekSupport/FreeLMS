@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Управление — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="page-header">
+  <h1>Обзор</h1>
+</div>
+
+<div class="stats-row">
+  <div class="stat-box">
+    <div class="stat-num">{{ stats.users_count }}</div>
+    <div class="stat-label">Пользователей</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-num">{{ stats.courses_count }}</div>
+    <div class="stat-label">Курсов</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-num">{{ stats.completed_count }}</div>
+    <div class="stat-label">Завершённых прохождений</div>
+  </div>
+</div>
+
+{% if import_errors %}
+<div class="alert">
+  Ошибки импорта курсов ({{ import_errors | length }}). Подробности в разделе <a href="/admin/courses">Курсы</a>.
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top:0;">Последние активности</h2>
+  {% if not recent %}
+    <p class="muted">Активности пока нет.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Пользователь</th>
+            <th>Курс</th>
+            <th>Попытка</th>
+            <th>Статус</th>
+            <th>Балл</th>
+            <th>Последняя активность</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td><a href="/admin/users/{{ r.user_id }}">{{ r.user_name }}</a></td>
+            <td>{{ r.course_title }}</td>
+            <td><span class="meta-pill">№{{ r.attempt_no }}</span></td>
+            <td>
+              {% if r.completion_status == 'completed' %}
+                <span class="badge badge-completed">Завершён</span>
+              {% elif r.completion_status == 'incomplete' %}
+                <span class="badge badge-in_progress">В процессе</span>
+              {% else %}
+                <span class="badge badge-new">Не начат</span>
+              {% endif %}
+              {% if r.success_status == 'passed' %} · Зачёт
+              {% elif r.success_status == 'failed' %} · Незачёт{% endif %}
+            </td>
+            <td>{{ r.score_fmt if r.score_fmt is not none else "—" }}</td>
+            <td class="muted">{{ r.activity_fmt }}</td>
+            <td><a href="/admin/attempts/{{ r.id }}" class="btn btn-secondary btn-sm">Подробнее</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

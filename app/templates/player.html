@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ course.title }} — FreeLMS</title>
+  <link rel="stylesheet" href="/static/style.css?v=14">
+  <script>
+    window.__INITIAL_ATTEMPT__ = {{ boot_json | safe }};
+  </script>
+  <script src="/scorm/runtime_api.js"></script>
+</head>
+<body class="player-body">
+  <div class="player-header">
+    <div class="player-title-wrap">
+      <span class="player-title" title="{{ course.title }}">{{ course.title }}</span>
+      <span class="player-attempt">Попытка №{{ attempt.attempt_no }}</span>
+    </div>
+    <button type="button" class="player-exit-btn" onclick="window.freelmsExit('/')">
+      Закрыть и вернуться к курсам
+    </button>
+  </div>
+  <div class="player-stage">
+    <iframe id="scorm-frame" class="player-frame" src="{{ entry_url }}" allowfullscreen></iframe>
+  </div>
+</body>
+</html>

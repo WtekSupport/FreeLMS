@@ -1,0 +1,100 @@
+{% set is_admin_page = request.url.path.startswith('/admin') %}
+{% set theme = get_appearance() %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ "Управление — FreeLMS" if is_admin_page else (theme.brand_name or "Портал обучения") }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css?v=14">
+  {% if not is_admin_page %}
+  <style>
+    :root {
+      --primary: {{ theme.accent_color }};
+      --primary-dark: {{ theme.accent_dark }};
+      --primary-light: {{ theme.accent_light }};
+    }
+  </style>
+  {% endif %}
+</head>
+<body{% if not is_admin_page %} data-scheme="{{ theme.color_scheme }}" data-bg="{{ theme.bg_style }}" data-header="{{ theme.header_style }}" data-card="{{ theme.card_style }}" data-density="{{ theme.card_density }}"{% endif %}>
+  {% if user %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        {% if not is_admin_page and theme.logo_image %}
+          <img src="/theme-assets/{{ theme.logo_image }}" alt="" class="brand-logo">
+        {% else %}
+        <svg class="brand-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="lmsGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="{{ '#3b82f6' if is_admin_page else theme.accent_light }}"/>
+              <stop offset="100%" stop-color="{{ '#1d4ed8' if is_admin_page else theme.accent_color }}"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#lmsGrad)"/>
+          <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="white" stroke-opacity="0.28"/>
+          <path d="M8 10.5C8 9.67 8.67 9 9.5 9H14.5C15.33 9 16 9.67 16 10.5V22.5C16 22.5 14.2 21.5 12 21.5H9.5C8.67 21.5 8 20.83 8 20V10.5Z" fill="white" fill-opacity="0.95"/>
+          <path d="M24 10.5C24 9.67 23.33 9 22.5 9H17.5C16.67 9 16 9.67 16 10.5V22.5C16 22.5 17.8 21.5 20 21.5H22.5C23.33 21.5 24 20.83 24 20V10.5Z" fill="white" fill-opacity="0.72"/>
+        </svg>
+        {% endif %}
+        {% if is_admin_page %}
+          <span>FreeLMS</span>
+        {% elif theme.brand_name %}
+          <span>{{ theme.brand_name }}</span>
+        {% endif %}
+      </a>
+      <details class="user-dropdown" id="user-dropdown">
+        <summary class="user-trigger" title="{{ user.name }}">
+          <span class="avatar avatar-fallback">{{ (user.name or '?')[0] | upper }}</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.7;" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </summary>
+        <div class="user-dropdown-menu">
+          <div class="user-dropdown-head">
+            <div class="user-dropdown-name">{{ user.name }}</div>
+            {% if user.email %}
+              <div class="user-dropdown-email">{{ user.email }}</div>
+            {% endif %}
+          </div>
+          <div class="user-dropdown-sep"></div>
+          {% if user.role == 'admin' %}
+            <a href="/admin" class="dropdown-item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span>Управление</span>
+            </a>
+          {% endif %}
+          <form method="post" action="/logout" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+            <button type="submit" class="dropdown-item dropdown-item-danger">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Выйти</span>
+            </button>
+          </form>
+        </div>
+      </details>
+      <script>
+      document.addEventListener("click", function (e) {
+        var dd = document.getElementById("user-dropdown");
+        if (dd && dd.hasAttribute("open") && !dd.contains(e.target)) {
+          dd.removeAttribute("open");
+        }
+      });
+      </script>
+    </div>
+  </header>
+  {% endif %}
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  {% if not is_admin_page and theme.footer_contacts %}
+  <div class="learner-contacts-bar">
+    <div class="learner-contacts-inner">{{ theme.footer_contacts }}</div>
+  </div>
+  {% endif %}
+  {% if is_admin_page %}
+  <footer class="site-footer">
+    <a href="https://github.com/WtekSupport/freelms" target="_blank" rel="noopener noreferrer">github.com/WtekSupport/freelms</a>
+  </footer>
+  {% endif %}
+</body>
+</html>

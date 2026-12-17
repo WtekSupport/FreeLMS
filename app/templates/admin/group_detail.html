@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} — Учебная группа — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+  <h1 style="margin:0;">{{ group.name }}</h1>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/admin/progress?group_id={{ group.id }}" class="btn btn-secondary btn-sm">Прогресс группы</a>
+    <a href="/admin/progress.xlsx?group_id={{ group.id }}" class="btn btn-secondary btn-sm" download>Отчёт XLSX</a>
+    <a href="/admin/progress.csv?group_id={{ group.id }}" class="btn btn-secondary btn-sm" download>Отчёт CSV</a>
+    <form method="post" action="/admin/groups/{{ group.id }}/delete" style="margin:0;"
+          onsubmit="return confirm('Удалить учебную группу «{{ group.name | e }}»? Пользователи и их результаты сохранятся.');">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <button type="submit" class="btn btn-danger btn-sm">Удалить группу</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Основные настройки</h2>
+  <form method="post" action="/admin/groups/{{ group.id }}/meta" class="filters" style="margin-bottom:0;">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <div>
+      <label class="muted">Название</label><br>
+      <input type="text" name="name" value="{{ group.name }}" required style="min-width:240px;">
+    </div>
+    <div style="flex:1; min-width:240px;">
+      <label class="muted">Описание</label><br>
+      <input type="text" name="description" value="{{ group.description }}" style="width:100%;">
+    </div>
+    <button type="submit" class="btn btn-sm">Сохранить</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Курсы программы</h2>
+  {% if not courses %}
+    <p class="muted">Курсов пока нет.</p>
+  {% else %}
+    <form method="post" action="/admin/groups/{{ group.id }}/courses">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        {% for c in courses %}
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" name="course_ids" value="{{ c.id }}" {% if c.id in assigned_ids %}checked{% endif %}>
+          <span><strong>{{ c.title }}</strong> <span class="muted">(SCORM {{ c.scorm_version }}{% if not c.is_published %}, скрыт{% endif %})</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-sm">Сохранить программу</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Участники ({{ members | length }})</h2>
+
+  {% if available_users %}
+  <form method="post" action="/admin/groups/{{ group.id }}/members/add" class="filters">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <div>
+      <label class="muted">Добавить слушателя</label><br>
+      <select name="user_id" required style="min-width:260px;">
+        {% for u in available_users %}
+          <option value="{{ u.id }}">{{ u.name }}{% if u.email %} ({{ u.email }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-sm">Добавить в группу</button>
+  </form>
+  {% endif %}
+
+  {% if not members %}
+    <p class="muted" style="margin:0;">В группе пока нет участников.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Слушатель</th>
+            <th>Почта</th>
+            <th>Прогресс по программе</th>
+            <th>Средний балл</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in members %}
+          <tr>
+            <td><a href="/admin/users/{{ m.id }}"><strong>{{ m.name }}</strong></a></td>
+            <td class="muted">{{ m.email or "—" }}</td>
+            <td style="min-width:160px;">
+              {% if m.total_courses > 0 %}
+                <div><strong>{{ m.done_courses }} из {{ m.total_courses }}</strong> ({{ m.pct }}%)</div>
+                <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ m.pct }}%;"></div></div>
+              {% else %}
+                <span class="muted">Курсы не назначены</span>
+              {% endif %}
+            </td>
+            <td>{{ m.avg_score_fmt }}</td>
+            <td style="text-align:right;">
+              <form method="post" action="/admin/groups/{{ group.id }}/members/{{ m.id }}/remove" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Убрать</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

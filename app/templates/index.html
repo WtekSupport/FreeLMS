@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% set theme = get_appearance() %}
+{% block title %}{{ theme.hero_title }} — {{ theme.brand_name }}{% endblock %}
+{% block content %}
+{% if user_groups %}
+<div class="page-header">
+  <h1>Мои учебные группы</h1>
+</div>
+<div class="course-grid" style="margin-bottom:28px;">
+  {% for g in user_groups %}
+  <div class="card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <h3 class="course-title" style="margin-bottom:4px;">{{ g.name }}</h3>
+        <span class="meta-pill">Участников: {{ g.members_count }}</span>
+      </div>
+      {% if g.description %}
+        <p class="course-desc" style="margin-bottom:10px;">{{ g.description }}</p>
+      {% endif %}
+
+      {% if g.total_courses > 0 %}
+        <div style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+            <span>Ваш прогресс: <strong>{{ g.done_courses }} из {{ g.total_courses }}</strong> ({{ g.my_pct }}%)</span>
+            <span class="muted">По группе: {{ g.group_pct }}%</span>
+          </div>
+          <div class="mini-bar" style="max-width:100%; height:8px;">
+            <div class="mini-bar-fill" style="width:{{ g.my_pct }}%;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; flex-direction:column; gap:6px;">
+          {% for gc in g.courses %}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.86rem; padding:6px 10px; background:var(--surface-alt); border:1px solid var(--border-soft); border-radius:8px;">
+            <a href="/courses/{{ gc.slug }}/play" style="font-weight:500;">{{ gc.title }}</a>
+            {% if gc.status_code == 'completed' %}
+              <span class="badge badge-completed">Пройден</span>
+            {% elif gc.status_code == 'in_progress' %}
+              <span class="badge badge-in_progress">В процессе</span>
+            {% else %}
+              <span class="badge badge-new">Не начат</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin:8px 0 0 0;">Курсы программы пока не назначены.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if theme.hero_bg_image %}
+<div class="hero-banner" style="background-image: url('/theme-assets/{{ theme.hero_bg_image }}');">
+  <div class="hero-banner-overlay">
+    <h1>{{ theme.hero_title }}</h1>
+    {% if theme.hero_subtitle %}
+      <p>{{ theme.hero_subtitle }}</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="page-header">
+  <h1>{{ theme.hero_title }}</h1>
+  {% if theme.hero_subtitle %}
+    <p class="muted" style="margin:4px 0 0 0; font-size:0.96rem;">{{ theme.hero_subtitle }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% macro render_course_card(item) %}
+  {% set c = item.course %}
+  {% set a = item.attempt %}
+  <div class="course-card" data-status="{{ item.status_code }}">
+    <div>
+      {% if c.cover_image %}
+        <img src="/covers/{{ c.cover_image }}" alt="" class="course-cover" loading="lazy">
+      {% endif %}
+      <h3 class="course-title">{{ c.title }}</h3>
+      {% if c.description %}
+        <p class="course-desc">{{ c.description }}</p>
+      {% endif %}
+      <div class="course-meta">
+        <span class="badge badge-{{ item.status_code }}">{{ item.status_label }}</span>
+        {% for gname in item.group_names %}
+          <span class="meta-pill">Группа: {{ gname }}</span>
+        {% endfor %}
+        {% if theme.show_scores and item.score_fmt is not none %}
+          <span class="meta-pill">Балл: <strong>{{ item.score_fmt }}{% if item.score_max_fmt is not none %} / {{ item.score_max_fmt }}{% endif %}</strong></span>
+        {% endif %}
+        {% if theme.show_time and item.time_fmt %}
+          <span class="meta-pill">Время: {{ item.time_fmt }}</span>
+        {% endif %}
+        {% if a and a.attempt_no > 1 %}
+          <span class="meta-pill">Попытка №{{ a.attempt_no }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="course-actions">
+      {% if item.status_code == 'new' %}
+        <a href="/courses/{{ c.slug }}/play" class="btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Начать обучение</span>
+        </a>
+      {% elif item.status_code == 'in_progress' %}
+        <a href="/courses/{{ c.slug }}/play" class="btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Продолжить</span>
+        </a>
+      {% else %}
+        <a href="/courses/{{ c.slug }}/play" class="btn btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Материалы</span>
+        </a>
+        <form method="post" action="/api/attempts/new?course={{ c.slug | urlencode }}" style="margin:0;"
+              onsubmit="return confirm('Начать новую попытку? Предыдущий результат сохранится в истории.');">
+          <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+          <button type="submit" class="btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>Заново</span>
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% if items | length > 1 %}
+{% set ns = namespace(done=0, in_prog=0) %}
+{% for it in items %}
+  {% if it.status_code == 'completed' %}{% set ns.done = ns.done + 1 %}
+  {% elif it.status_code == 'in_progress' %}{% set ns.in_prog = ns.in_prog + 1 %}{% endif %}
+{% endfor %}
+{% set total_cnt = items | length %}
+{% set pct = ((ns.done / total_cnt) * 100) | round | int %}
+<div class="card learner-summary">
+  <div class="learner-summary-stats">
+    <div>
+      <div style="font-size:0.86rem; font-weight:600;">Мой прогресс: {{ ns.done }} из {{ total_cnt }} ({{ pct }}%)</div>
+      <div class="muted" style="font-size:0.78rem;">
+        {% if ns.in_prog > 0 %}В процессе: {{ ns.in_prog }}{% elif ns.done == total_cnt %}Все курсы пройдены{% else %}Готово к изучению{% endif %}
+      </div>
+    </div>
+    <div class="learner-progress-track" aria-hidden="true">
+      <div class="learner-progress-fill" style="width:{{ pct }}%;"></div>
+    </div>
+  </div>
+  {% if total_cnt >= 3 %}
+  <div class="filter-chips" id="course-filter-chips">
+    <button type="button" class="filter-chip active" data-filter="all">Все ({{ total_cnt }})</button>
+    <button type="button" class="filter-chip" data-filter="in_progress">В процессе</button>
+    <button type="button" class="filter-chip" data-filter="new">Не начаты</button>
+    <button type="button" class="filter-chip" data-filter="completed">Пройдены</button>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not items %}
+  <div class="card empty-state">
+    <div class="empty-state-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+    </div>
+    <h2 style="margin:0 0 6px 0; font-size:1.15rem;">Доступных курсов пока нет</h2>
+    <p class="muted" style="margin:0;">Обратитесь к администратору или куратору обучения для назначения программы.</p>
+  </div>
+{% elif has_categories %}
+  {% for sec in category_sections %}
+  <section class="category-section">
+    <div class="category-header">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary); flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <h2>{{ sec.name }}</h2>
+      <span class="meta-pill">{{ sec.courses | length }}</span>
+    </div>
+    <div class="course-grid">
+      {% for item in sec.courses %}
+        {{ render_course_card(item) }}
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+  <div class="course-grid">
+    {% for item in items %}
+      {{ render_course_card(item) }}
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if items | length >= 3 %}
+<script>
+(function () {
+  var wrap = document.getElementById("course-filter-chips");
+  if (!wrap) return;
+  wrap.addEventListener("click", function (e) {
+    var btn = e.target.closest(".filter-chip");
+    if (!btn) return;
+    var filter = btn.getAttribute("data-filter");
+    wrap.querySelectorAll(".filter-chip").forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    document.querySelectorAll(".course-card[data-status]").forEach(function (card) {
+      var match = filter === "all" || card.getAttribute("data-status") === filter;
+      card.style.display = match ? "" : "none";
+    });
+    document.querySelectorAll(".category-section").forEach(function (sec) {
+      var visible = Array.from(sec.querySelectorAll(".course-card")).some(function (c) {
+        return c.style.display !== "none";
+      });
+      sec.style.display = visible ? "" : "none";
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

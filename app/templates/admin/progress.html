@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Прогресс — Управление — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+  <h1 style="margin:0;">Прогресс ({{ total }})</h1>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a class="btn btn-sm"
+       href="/admin/progress.xlsx?course_id={{ course_id or '' }}&group_id={{ group_id or '' }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q | urlencode }}"
+       download="progress.xlsx">
+      Выгрузить в XLSX
+    </a>
+    <a class="btn btn-secondary btn-sm"
+       href="/admin/progress.csv?course_id={{ course_id or '' }}&group_id={{ group_id or '' }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q | urlencode }}"
+       download="progress.csv">
+      Выгрузить в CSV
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="/admin/progress" class="filters">
+    <div>
+      <label class="muted">Группа</label><br>
+      <select name="group_id">
+        <option value="">Все группы</option>
+        {% for g in groups %}
+          <option value="{{ g.id }}" {% if group_id == g.id %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="muted">Курс</label><br>
+      <select name="course_id">
+        <option value="">Все курсы</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if course_id == c.id %}selected{% endif %}>{{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="muted">Статус</label><br>
+      <select name="status">
+        <option value="">Все</option>
+        <option value="completed" {% if status == 'completed' %}selected{% endif %}>Завершён</option>
+        <option value="in_progress" {% if status == 'in_progress' %}selected{% endif %}>В процессе</option>
+        <option value="passed" {% if status == 'passed' %}selected{% endif %}>Зачёт</option>
+        <option value="failed" {% if status == 'failed' %}selected{% endif %}>Незачёт</option>
+      </select>
+    </div>
+    <div>
+      <label class="muted">С даты</label><br>
+      <input type="date" name="date_from" value="{{ date_from }}">
+    </div>
+    <div>
+      <label class="muted">По дату</label><br>
+      <input type="date" name="date_to" value="{{ date_to }}">
+    </div>
+    <div>
+      <label class="muted">Пользователь</label><br>
+      <input type="text" name="q" value="{{ q }}" placeholder="Имя или почта">
+    </div>
+    <button type="submit" class="btn btn-sm">Применить</button>
+  </form>
+
+  {% if not attempts %}
+    <p class="muted" style="margin:0;">Записей по выбранным фильтрам нет.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Слушатель</th>
+            <th>Курс</th>
+            <th>Статус</th>
+            <th>Балл и ответы</th>
+            <th>Время и даты</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in attempts %}
+          <tr>
+            <td>
+              <a href="/admin/users/{{ a.user_id }}"><strong>{{ a.user_name }}</strong></a>
+              {% if a.user_email %}
+                <div class="muted" style="font-size:0.8rem;">{{ a.user_email }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div><strong>{{ a.course_title }}</strong></div>
+              <div class="muted" style="font-size:0.8rem;">Попытка №{{ a.attempt_no }} · v{{ a.course_version }}</div>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                {% if a.success_status == 'passed' %}
+                  <span class="badge badge-completed">Зачёт</span>
+                {% elif a.success_status == 'failed' %}
+                  <span class="badge badge-failed">Незачёт</span>
+                {% elif a.completion_status == 'completed' %}
+                  <span class="badge badge-completed">Завершён</span>
+                {% elif a.completion_status == 'incomplete' %}
+                  <span class="badge badge-in_progress">В процессе</span>
+                {% else %}
+                  <span class="badge badge-new">Не начат</span>
+                {% endif %}
+              </div>
+              {% if a.completion_status == 'completed' and a.success_status in ('passed', 'failed') %}
+                <div class="muted" style="font-size:0.78rem; margin-top:3px;">Курс завершён</div>
+              {% endif %}
+            </td>
+            <td style="min-width:150px;">
+              {% if a.score_fmt is not none %}
+                <div>
+                  <strong>{{ a.score_fmt }}</strong>{% if a.score_max_fmt %} <span class="muted">/ {{ a.score_max_fmt }}</span>{% endif %}
+                </div>
+                {% if a.score_pct is not none %}
+                  <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ a.score_pct }}%;"></div></div>
+                {% endif %}
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+              {% if a.total_questions > 0 %}
+                <div class="muted" style="font-size:0.79rem; margin-top:3px;">
+                  Верно: <strong>{{ a.correct_questions }}</strong> из {{ a.total_questions }}
+                </div>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap;">
+              <div><strong>{{ a.time_fmt }}</strong></div>
+              <div class="muted" style="font-size:0.78rem;">Начато: {{ a.started_fmt }}</div>
+              {% if a.completed_fmt %}
+                <div class="muted" style="font-size:0.78rem;">Завершено: {{ a.completed_fmt }}</div>
+              {% else %}
+                <div class="muted" style="font-size:0.78rem;">Активность: {{ a.activity_fmt }}</div>
+              {% endif %}
+            </td>
+            <td style="text-align:right; white-space:nowrap;">
+              <a href="/admin/attempts/{{ a.id }}" class="btn btn-secondary btn-sm">Ответы →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  {% if total_pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}
+      <a class="btn btn-secondary btn-sm" href="?course_id={{ course_id or '' }}&group_id={{ group_id or '' }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q | urlencode }}&page={{ page - 1 }}">← Назад</a>
+    {% endif %}
+    <span class="muted">Страница {{ page }} из {{ total_pages }}</span>
+    {% if page < total_pages %}
+      <a class="btn btn-secondary btn-sm" href="?course_id={{ course_id or '' }}&group_id={{ group_id or '' }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q | urlencode }}&page={{ page + 1 }}">Вперёд →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

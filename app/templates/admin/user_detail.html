@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ target_user.name }} — Управление — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+{% if error == 'self_block' %}
+<div class="alert">Нельзя заблокировать собственную учётную запись.</div>
+{% endif %}
+
+{% if notice == 'blocked' %}
+<div class="card" style="border-color:#fde68a; background:#fefce8; color:#854d0e;">Учётная запись пользователя заблокирована.</div>
+{% elif notice == 'unblocked' %}
+<div class="card" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Блокировка пользователя снята.</div>
+{% elif notice == 'reset_ok' %}
+<div class="card" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Все данные о прохождении курсов и попытках пользователя сброшены.</div>
+{% elif notice == 'cat_assigned' %}
+<div class="card" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">Курсы категории назначены пользователю.</div>
+{% elif notice == 'cat_removed' %}
+<div class="card" style="border-color:#fde68a; background:#fefce8; color:#854d0e;">Курсы категории сняты с пользователя.</div>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+    <div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+        <h1 style="margin:0;">{{ target_user.name }}</h1>
+        {% if target_user.is_blocked %}
+          <span class="badge badge-failed">Заблокирован</span>
+        {% else %}
+          <span class="badge badge-completed">Активен</span>
+        {% endif %}
+      </div>
+      <p class="muted" style="margin:0;">
+        Вход через: <strong>{{ "Google" if target_user.provider == 'google' else ("Яндекс ID" if target_user.provider == 'yandex' else "VK") }}</strong> ·
+        Почта: {{ target_user.email or "—" }} ·
+        Роль: <strong>{{ "Администратор" if target_user.role == 'admin' else "Пользователь" }}</strong> ·
+        Последний вход: {{ target_user.last_login_at }}
+      </p>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <form method="post" action="/admin/users/{{ target_user.id }}/reset-progress" style="margin:0;"
+            onsubmit="return confirm('Сбросить все попытки и прогресс прохождения курсов для «{{ target_user.name | e }}»?');">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+        <input type="hidden" name="redirect_to" value="detail">
+        <button type="submit" class="btn btn-secondary btn-sm">Сбросить данные</button>
+      </form>
+      {% if target_user.id != user.id %}
+      <form method="post" action="/admin/users/{{ target_user.id }}/block" style="margin:0;"
+            onsubmit="return confirm('{{ 'Разблокировать' if target_user.is_blocked else 'Заблокировать' }} пользователя «{{ target_user.name | e }}»?');">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+        <input type="hidden" name="redirect_to" value="detail">
+        <button type="submit" class="btn {{ 'btn-secondary' if target_user.is_blocked else 'btn-danger' }} btn-sm">
+          {{ "Разблокировать" if target_user.is_blocked else "Заблокировать" }}
+        </button>
+      </form>
+      <form method="post" action="/admin/users/{{ target_user.id }}/delete" style="margin:0;"
+            onsubmit="return confirm('Удалить пользователя «{{ target_user.name | e }}» и все его данные? Это действие необратимо.');">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+        <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if category_rows %}
+<div class="card">
+  <h2 style="margin-top:0;">Назначение категорий</h2>
+  <div style="display:flex; flex-direction:column; gap:8px;">
+    {% for cat in category_rows %}
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 12px; background:var(--surface-alt); border:1px solid var(--border-soft); border-radius:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <strong>{{ cat.name }}</strong>
+        <span class="meta-pill">Доступно: {{ cat.assigned_courses }} из {{ cat.total_courses }}</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <form method="post" action="/admin/users/{{ target_user.id }}/categories/{{ cat.id }}/assign" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+          <input type="hidden" name="action" value="assign">
+          <button type="submit" class="btn btn-sm">Назначить категорию</button>
+        </form>
+        <form method="post" action="/admin/users/{{ target_user.id }}/categories/{{ cat.id }}/assign" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+          <input type="hidden" name="action" value="unassign">
+          <button type="submit" class="btn btn-secondary btn-sm">Снять категорию</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-top:0;">Курсы и доступ</h2>
+  {% if not course_rows %}
+    <p class="muted">Курсов пока нет.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Курс</th>
+            <th>Доступ</th>
+            <th>Попытка</th>
+            <th>Статус</th>
+            <th>Балл</th>
+            <th>Детали</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in course_rows %}
+          {% set c = row.course %}
+          {% set a = row.attempt %}
+          <tr>
+            <td>
+              <strong>{{ c.title }}</strong>
+              {% if c.category_name %}
+                <div class="muted" style="font-size:0.78rem;">{{ c.category_name }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="/admin/users/{{ target_user.id }}/courses/{{ c.id }}/visibility" style="margin:0; display:flex; gap:8px; align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+                {% if row.is_accessible %}
+                  <input type="hidden" name="action" value="remove">
+                  <span class="badge badge-completed">Доступен</span>
+                  <button type="submit" class="btn btn-secondary btn-sm">Снять</button>
+                {% else %}
+                  <input type="hidden" name="action" value="assign">
+                  <span class="badge badge-failed">{{ "Скрыт" if row.is_hidden else "Не назначен" }}</span>
+                  <button type="submit" class="btn btn-sm">Назначить</button>
+                {% endif %}
+              </form>
+            </td>
+            <td>{{ ("№" ~ a.attempt_no) if a else "—" }}</td>
+            <td>
+              {% if not a %}Не начат
+              {% else %}
+                {% if a.completion_status == 'completed' %}Завершён
+                {% elif a.completion_status == 'incomplete' %}В процессе
+                {% else %}Не начат{% endif %}
+                {% if a.success_status == 'passed' %} · Зачёт
+                {% elif a.success_status == 'failed' %} · Незачёт{% endif %}
+              {% endif %}
+            </td>
+            <td>{{ a.score_raw if (a and a.score_raw is not none) else "—" }}</td>
+            <td>
+              {% if a %}
+                <a href="/admin/attempts/{{ a.id }}">Ответы и данные</a>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

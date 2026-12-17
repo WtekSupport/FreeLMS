@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block title %}Оформление — Управление — FreeLMS{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="page-header">
+  <h1>Оформление портала</h1>
+  <p class="muted" style="margin:0;">Настройки применяются только к страницам для слушателей и не меняют вид панели управления.</p>
+</div>
+
+{% if error %}
+<div class="alert">{{ error }}</div>
+{% elif saved %}
+<div class="card" style="border-color:#bbf7d0; background:#f0fdf4; color:#166534;">
+  Настройки оформления сохранены.
+</div>
+{% endif %}
+
+<div class="appearance-layout">
+  <div>
+    <form id="appearance-form" method="post" action="/admin/appearance" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+
+      <div class="appearance-section">
+        <h2>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span>Тема и цветовая схема</span>
+        </h2>
+
+        <div class="form-group">
+          <label class="form-label">Готовые палитры</label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="light" data-accent="#1f56c9" data-bg="metallic" data-header="light" data-card="elevated">
+              Светлый металлик
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="dark" data-accent="#3b82f6" data-bg="metallic" data-header="dark" data-card="elevated">
+              Тёмный графит
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="dark" data-accent="#10b981" data-bg="metallic" data-header="dark" data-card="soft">
+              Ночной изумруд
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="dark" data-accent="#6366f1" data-bg="metallic" data-header="dark" data-card="elevated">
+              Глубокий индиго
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="light" data-accent="#0284c7" data-bg="sky" data-header="accent" data-card="soft">
+              Небесный
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="light" data-accent="#0f766e" data-bg="mint" data-header="accent" data-card="soft">
+              Мятный изумруд
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="light" data-accent="#7c3aed" data-bg="lavender" data-header="light" data-card="soft">
+              Лаванда
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm preset-btn"
+                    data-scheme="light" data-accent="#b45309" data-bg="warm" data-header="light" data-card="elevated">
+              Тёплый классический
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Цветовая схема</label>
+            <div class="segmented">
+              <label>
+                <input type="radio" name="color_scheme" value="light" {% if appearance.color_scheme == 'light' %}checked{% endif %}>
+                <span>Светлая</span>
+              </label>
+              <label>
+                <input type="radio" name="color_scheme" value="dark" {% if appearance.color_scheme == 'dark' %}checked{% endif %}>
+                <span>Тёмная</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Фон (для светлой схемы)</label>
+            <select id="f-bg" name="bg_style" style="width:100%;">
+              <option value="metallic" {% if appearance.bg_style == 'metallic' %}selected{% endif %}>Светлый металлик</option>
+              <option value="snow" {% if appearance.bg_style == 'snow' %}selected{% endif %}>Чистый белый</option>
+              <option value="sky" {% if appearance.bg_style == 'sky' %}selected{% endif %}>Светлый небесный</option>
+              <option value="warm" {% if appearance.bg_style == 'warm' %}selected{% endif %}>Тёплый кремовый</option>
+              <option value="lavender" {% if appearance.bg_style == 'lavender' %}selected{% endif %}>Нежная лаванда</option>
+              <option value="mint" {% if appearance.bg_style == 'mint' %}selected{% endif %}>Свежая мята</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Основной цвет (кнопки и акценты)</label>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="color" id="f-color" name="accent_color" value="{{ appearance.accent_color }}" style="width:44px; height:32px; padding:2px; border:1px solid var(--border); border-radius:7px; cursor:pointer;">
+            <button type="button" class="color-dot" data-color="#1f56c9" style="background:#1f56c9;" title="Синий"></button>
+            <button type="button" class="color-dot" data-color="#0284c7" style="background:#0284c7;" title="Голубой"></button>
+            <button type="button" class="color-dot" data-color="#4f46e5" style="background:#4f46e5;" title="Индиго"></button>
+            <button type="button" class="color-dot" data-color="#7c3aed" style="background:#7c3aed;" title="Фиолетовый"></button>
+            <button type="button" class="color-dot" data-color="#0f766e" style="background:#0f766e;" title="Изумрудный"></button>
+            <button type="button" class="color-dot" data-color="#15803d" style="background:#15803d;" title="Зелёный"></button>
+            <button type="button" class="color-dot" data-color="#b45309" style="background:#b45309;" title="Янтарный"></button>
+            <button type="button" class="color-dot" data-color="#be123c" style="background:#be123c;" title="Бордовый"></button>
+            <button type="button" class="color-dot" data-color="#dc2626" style="background:#dc2626;" title="Красный"></button>
+            <button type="button" class="color-dot" data-color="#334155" style="background:#334155;" title="Графит"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <h2>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+          <span>Шапка и логотип</span>
+        </h2>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Название в шапке (можно оставить пустым)</label>
+            <input type="text" id="f-brand" name="brand_name" value="{{ appearance.brand_name }}" maxlength="60" placeholder="Пусто — только логотип" style="width:100%;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Стиль шапки</label>
+            <select id="f-header" name="header_style" style="width:100%;">
+              <option value="light" {% if appearance.header_style == 'light' %}selected{% endif %}>По умолчанию (светлая / тёмная)</option>
+              <option value="accent" {% if appearance.header_style == 'accent' %}selected{% endif %}>В основном цвете бренда</option>
+              <option value="dark" {% if appearance.header_style == 'dark' %}selected{% endif %}>Тёмный графит</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Свой логотип в шапку (PNG, JPG, WebP, SVG до 3 МБ)</label>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            {% if appearance.logo_image %}
+              <img src="/theme-assets/{{ appearance.logo_image }}" alt="" style="height:32px; max-width:120px; object-fit:contain; border:1px solid var(--border); border-radius:6px; padding:3px; background:#fff;">
+            {% endif %}
+            <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" style="font-size:0.84rem;">
+            {% if appearance.logo_image %}
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+              <input type="checkbox" name="remove_logo" value="1">
+              <span>Удалить логотип</span>
+            </label>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <h2>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Главный баннер (Hero-блок)</span>
+        </h2>
+        <div class="form-group">
+          <label class="form-label">Крупный заголовок</label>
+          <input type="text" id="f-title" name="hero_title" value="{{ appearance.hero_title }}" required maxlength="100" style="width:100%;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Подзаголовок (необязательно)</label>
+          <input type="text" id="f-subtitle" name="hero_subtitle" value="{{ appearance.hero_subtitle }}" maxlength="240" placeholder="Например: Добро пожаловать на учебный портал" style="width:100%;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Фоновое изображение баннера (PNG, JPG, WebP до 5 МБ)</label>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            {% if appearance.hero_bg_image %}
+              <img src="/theme-assets/{{ appearance.hero_bg_image }}" alt="" style="height:40px; width:72px; object-fit:cover; border:1px solid var(--border); border-radius:6px;">
+            {% endif %}
+            <input type="file" name="hero_bg" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" style="font-size:0.84rem;">
+            {% if appearance.hero_bg_image %}
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.84rem; cursor:pointer;">
+              <input type="checkbox" name="remove_hero_bg" value="1">
+              <span>Убрать фон баннера</span>
+            </label>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <h2>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Карточки и контакты внизу</span>
+        </h2>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Стиль карточек</label>
+            <select id="f-card" name="card_style" style="width:100%;">
+              <option value="elevated" {% if appearance.card_style == 'elevated' %}selected{% endif %}>Объёмные с тенью</option>
+              <option value="flat" {% if appearance.card_style == 'flat' %}selected{% endif %}>Строгие с тонкой рамкой</option>
+              <option value="soft" {% if appearance.card_style == 'soft' %}selected{% endif %}>Мягкие скруглённые</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Размер карточек</label>
+            <select id="f-density" name="card_density" style="width:100%;">
+              <option value="normal" {% if appearance.card_density == 'normal' %}selected{% endif %}>Стандартные</option>
+              <option value="compact" {% if appearance.card_density == 'compact' %}selected{% endif %}>Компактные</option>
+              <option value="wide" {% if appearance.card_density == 'wide' %}selected{% endif %}>Крупные широкие</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="display:flex; gap:18px; flex-wrap:wrap; margin-top:4px;">
+          <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
+            <input type="checkbox" id="f-scores" name="show_scores" value="1" {% if appearance.show_scores %}checked{% endif %}>
+            <span>Показывать баллы</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
+            <input type="checkbox" id="f-time" name="show_time" value="1" {% if appearance.show_time %}checked{% endif %}>
+            <span>Показывать время</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Блок с контактами / доп. информацией внизу страницы</label>
+          <textarea id="f-contacts" name="footer_contacts" rows="3" maxlength="500"
+                    placeholder="Например: Поддержка слушателей: support@company.ru · +7 (495) 000-00-00 · Пн–Пт 9:00–18:00"
+                    style="width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:0.9rem; resize:vertical;">{{ appearance.footer_contacts }}</textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="submit" class="btn">Сохранить оформление</button>
+      </div>
+    </form>
+
+    <form method="post" action="/admin/appearance/reset" style="margin-top:10px;"
+          onsubmit="return confirm('Сбросить оформление к стандартным настройкам?');">
+      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+      <button type="submit" class="btn btn-secondary btn-sm">Сбросить по умолчанию</button>
+    </form>
+  </div>
+
+  <div class="card preview-sticky">
+    <h2 style="margin-top:0;">Предпросмотр</h2>
+    <p class="muted" style="margin-top:0;">Так портал видят слушатели:</p>
+    <div id="preview-box" class="preview-shell"
+         data-scheme="{{ appearance.color_scheme }}"
+         data-bg="{{ appearance.bg_style }}"
+         data-header="{{ appearance.header_style }}"
+         data-card="{{ appearance.card_style }}">
+      <div class="preview-header" id="pv-header">
+        <div style="display:flex; align-items:center; gap:7px;">
+          {% if appearance.logo_image %}
+            <img src="/theme-assets/{{ appearance.logo_image }}" alt="" style="height:20px; max-width:80px; object-fit:contain;">
+          {% endif %}
+          <strong id="pv-brand">{{ appearance.brand_name }}</strong>
+        </div>
+        <span style="font-size:0.75rem; opacity:0.8;">Иван Иванов</span>
+      </div>
+      <div class="preview-body">
+        {% if appearance.hero_bg_image %}
+        <div class="preview-hero" style="background-image:url('/theme-assets/{{ appearance.hero_bg_image }}');">
+          <div class="preview-hero-overlay">
+            <div id="pv-title" style="font-weight:800; font-size:1.15rem; margin-bottom:2px;">{{ appearance.hero_title }}</div>
+            <div id="pv-subtitle" style="font-size:0.8rem; opacity:0.9;">{{ appearance.hero_subtitle }}</div>
+          </div>
+        </div>
+        {% else %}
+        <div id="pv-title" style="font-weight:700; font-size:1.1rem; margin-bottom:2px;">{{ appearance.hero_title }}</div>
+        <div id="pv-subtitle" class="muted" style="font-size:0.8rem; margin-bottom:12px;">{{ appearance.hero_subtitle }}</div>
+        {% endif %}
+
+        <div class="preview-card" id="pv-card">
+          <div style="font-weight:600; font-size:0.92rem; margin-bottom:6px;">Работа с клиентами по телефону</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:0.75rem;">
+            <span class="badge badge-completed">Пройден</span>
+            <span id="pv-score" class="meta-pill">Балл: 100 / 100</span>
+            <span id="pv-time" class="meta-pill">Время: 00:14:48</span>
+          </div>
+          <span id="pv-btn" class="preview-btn">Открыть</span>
+        </div>
+      </div>
+      <div id="pv-contacts" class="preview-contacts" style="{% if not appearance.footer_contacts %}display:none;{% endif %}">{{ appearance.footer_contacts }}</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var brand = document.getElementById("f-brand");
+  var title = document.getElementById("f-title");
+  var sub = document.getElementById("f-subtitle");
+  var contacts = document.getElementById("f-contacts");
+  var color = document.getElementById("f-color");
+  var header = document.getElementById("f-header");
+  var bg = document.getElementById("f-bg");
+  var card = document.getElementById("f-card");
+  var scores = document.getElementById("f-scores");
+  var time = document.getElementById("f-time");
+  var schemeRadios = document.querySelectorAll('input[name="color_scheme"]');
+
+  var pvBox = document.getElementById("preview-box");
+  var pvHeader = document.getElementById("pv-header");
+  var pvBrand = document.getElementById("pv-brand");
+  var pvTitle = document.getElementById("pv-title");
+  var pvSub = document.getElementById("pv-subtitle");
+  var pvBtn = document.getElementById("pv-btn");
+  var pvScore = document.getElementById("pv-score");
+  var pvTime = document.getElementById("pv-time");
+  var pvContacts = document.getElementById("pv-contacts");
+
+  function getScheme() {
+    for (var i = 0; i < schemeRadios.length; i++) {
+      if (schemeRadios[i].checked) return schemeRadios[i].value;
+    }
+    return "light";
+  }
+
+  function setScheme(val) {
+    for (var i = 0; i < schemeRadios.length; i++) {
+      schemeRadios[i].checked = (schemeRadios[i].value === val);
+    }
+  }
+
+  function sync() {
+    var scheme = getScheme();
+    pvBrand.textContent = brand.value.trim();
+    pvBrand.style.display = brand.value.trim() ? "inline" : "none";
+    pvTitle.textContent = title.value || "Доступные курсы";
+    pvSub.textContent = sub.value || "";
+    pvSub.style.display = sub.value ? "block" : "none";
+
+    pvContacts.textContent = contacts.value || "";
+    pvContacts.style.display = contacts.value.trim() ? "block" : "none";
+
+    pvBox.setAttribute("data-scheme", scheme);
+    pvBox.setAttribute("data-bg", bg.value);
+    pvBox.setAttribute("data-header", header.value);
+    pvBox.setAttribute("data-card", card.value);
+
+    pvBtn.style.background = color.value;
+    if (header.value === "accent") {
+      pvHeader.style.background = color.value;
+      pvHeader.style.color = "#ffffff";
+    } else if (header.value === "dark" || scheme === "dark") {
+      pvHeader.style.background = "#1e293b";
+      pvHeader.style.color = "#f8fafc";
+    } else {
+      pvHeader.style.background = "linear-gradient(180deg, #ffffff 0%, #eef2f7 100%)";
+      pvHeader.style.color = "#141c26";
+    }
+
+    pvScore.style.display = scores.checked ? "inline-flex" : "none";
+    pvTime.style.display = time.checked ? "inline-flex" : "none";
+  }
+
+  [brand, title, sub, contacts, color, header, bg, card, scores, time].forEach(function (el) {
+    el.addEventListener("input", sync);
+    el.addEventListener("change", sync);
+  });
+  schemeRadios.forEach(function (r) {
+    r.addEventListener("change", sync);
+  });
+
+  document.querySelectorAll(".color-dot").forEach(function (dot) {
+    dot.addEventListener("click", function () {
+      color.value = dot.getAttribute("data-color");
+      sync();
+    });
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setScheme(btn.getAttribute("data-scheme") || "light");
+      color.value = btn.getAttribute("data-accent");
+      bg.value = btn.getAttribute("data-bg");
+      header.value = btn.getAttribute("data-header");
+      card.value = btn.getAttribute("data-card");
+      sync();
+    });
+  });
+
+  sync();
+})();
+</script>
+{% endblock %}

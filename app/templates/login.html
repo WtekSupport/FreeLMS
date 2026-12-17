@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set theme = get_appearance() %}
+{% block title %}Вход — {{ theme.brand_name }}{% endblock %}
+{% block content %}
+<div class="card login-box">
+  <div style="margin-bottom:12px;">
+    <svg width="44" height="44" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="lmsGradLogin" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="{{ theme.accent_light }}"/>
+          <stop offset="100%" stop-color="{{ theme.accent_color }}"/>
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8" fill="url(#lmsGradLogin)"/>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="white" stroke-opacity="0.28"/>
+      <path d="M8 10.5C8 9.67 8.67 9 9.5 9H14.5C15.33 9 16 9.67 16 10.5V22.5C16 22.5 14.2 21.5 12 21.5H9.5C8.67 21.5 8 20.83 8 20V10.5Z" fill="white" fill-opacity="0.95"/>
+      <path d="M24 10.5C24 9.67 23.33 9 22.5 9H17.5C16.67 9 16 9.67 16 10.5V22.5C16 22.5 17.8 21.5 20 21.5H22.5C23.33 21.5 24 20.83 24 20V10.5Z" fill="white" fill-opacity="0.72"/>
+    </svg>
+  </div>
+  <h1 style="margin:0 0 6px 0; font-size:1.5rem;">{{ theme.brand_name }}</h1>
+  <p class="muted" style="margin:0;">Вход в систему обучения</p>
+
+  {% if error %}
+    <div class="alert" style="margin-top:16px; text-align:left;">
+      {% if error == 'oauth_denied' %}Вход отменён провайдером.
+      {% elif error == 'invalid_state' %}Недействительная сессия авторизации. Попробуйте снова.
+      {% else %}Не удалось выполнить вход. Попробуйте ещё раз.{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="login-buttons">
+    {% if google_enabled %}
+      <a href="/auth/google/start?next={{ next_url | urlencode }}" class="btn btn-google">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.48 0-.72-.06-1.41-.19-2.08H12z"/>
+          <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64A10 10 0 0 0 12 22z"/>
+          <path fill="#4A90E2" d="M6.3 13.75a5.98 5.98 0 0 1 0-3.5V7.61H2.89a10 10 0 0 0 0 8.78l3.41-2.64z"/>
+          <path fill="#FBBC05" d="M12 6.05c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2A10 10 0 0 0 2.89 7.61l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/>
+        </svg>
+        <span>Войти через Google</span>
+      </a>
+    {% else %}
+      <button class="btn btn-secondary" disabled>Вход через Google не настроен</button>
+    {% endif %}
+
+    {% if yandex_enabled %}
+      <a href="/auth/yandex/start?next={{ next_url | urlencode }}" class="btn btn-yandex">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" fill="#FC3F1D"/>
+          <path d="M13.53 18h1.97V6h-2.86c-2.87 0-4.38 1.48-4.38 3.66 0 1.72.81 2.77 2.27 3.74L8.04 18h2.15l2.74-4.9-1.08-.73c-1.15-.78-1.69-1.46-1.69-2.83 0-1.22.86-2.04 2.48-2.04h.89V18z" fill="#fff"/>
+        </svg>
+        <span>Войти через Яндекс ID</span>
+      </a>
+    {% else %}
+      <button class="btn btn-secondary" disabled>Вход через Яндекс ID не настроен</button>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

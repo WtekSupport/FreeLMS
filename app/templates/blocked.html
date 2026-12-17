@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% set theme = get_appearance() %}
+{% block title %}Учётная запись заблокирована — {{ theme.brand_name or "Портал обучения" }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px; margin:48px auto; text-align:center; padding:40px 28px; border-color:#fecaca;">
+  <div style="width:64px; height:64px; border-radius:50%; background:#fee2e2; color:#b91c1c; display:inline-flex; align-items:center; justify-content:center; margin-bottom:18px;">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </div>
+  <h1 style="margin:0 0 12px 0; font-size:1.85rem; color:#991b1b;">Учётная запись заблокирована</h1>
+  <p style="margin:0 0 22px 0; font-size:1.05rem; color:var(--muted); line-height:1.6;">
+    Доступ к учебным курсам и материалам для вашей учётной записи ограничен администратором.
+    Если вы считаете, что это произошло по ошибке, обратитесь к администратору портала.
+  </p>
+  <form method="post" action="/logout" style="margin:0;">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <button type="submit" class="btn btn-secondary">Выйти из учётной записи</button>
+  </form>
+</div>
+{% endblock %}
