@@ -24,58 +24,6 @@
 {% endif %}
 
 <div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-    <h2 style="margin:0;">Категории курсов</h2>
-    <form method="post" action="/admin/courses/categories/create" style="display:flex; gap:8px; align-items:center; margin:0;">
-      <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-      <input type="text" name="name" placeholder="Новая категория" required style="height:32px; font-size:0.85rem; min-width:200px;">
-      <button type="submit" class="btn btn-sm">Добавить</button>
-    </form>
-  </div>
-  {% if not categories %}
-    <p class="muted" style="margin:0;">Категории не созданы — курсы отображаются общим списком.</p>
-  {% else %}
-    <div style="display:flex; flex-direction:column; gap:8px;">
-      {% for cat in categories %}
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 10px; background:var(--surface-alt); border:1px solid var(--border-soft); border-radius:8px;">
-        <form method="post" action="/admin/courses/categories/{{ cat.id }}/rename" style="display:flex; gap:8px; align-items:center; flex:1; min-width:220px; margin:0;">
-          <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-          <input type="text" name="name" value="{{ cat.name }}" required style="height:32px; font-size:0.86rem; flex:1; max-width:300px;">
-          <button type="submit" class="icon-btn" title="Сохранить название">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </button>
-          <span class="meta-pill">Курсов: {{ cat.courses_count }}</span>
-        </form>
-        <div style="display:inline-flex; gap:6px; align-items:center;">
-          <form method="post" action="/admin/courses/categories/{{ cat.id }}/move" style="margin:0;">
-            <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-            <input type="hidden" name="direction" value="up">
-            <button type="submit" class="icon-btn" title="Выше" {% if loop.first %}disabled{% endif %}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-            </button>
-          </form>
-          <form method="post" action="/admin/courses/categories/{{ cat.id }}/move" style="margin:0;">
-            <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-            <input type="hidden" name="direction" value="down">
-            <button type="submit" class="icon-btn" title="Ниже" {% if loop.last %}disabled{% endif %}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-          </form>
-          <form method="post" action="/admin/courses/categories/{{ cat.id }}/delete" style="margin:0;"
-                onsubmit="return confirm('Удалить категорию «{{ cat.name | e }}»? Курсы останутся в системе без категории.');">
-            <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-            <button type="submit" class="icon-btn icon-btn-danger" title="Удалить категорию">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            </button>
-          </form>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-</div>
-
-<div class="card">
   <h2 style="margin-top:0;">Загрузить курс (.zip)</h2>
   <form id="upload-form" method="post" action="/admin/courses/upload" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
