@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.db import init_db
 from app.importer import import_packages_on_startup
 from app.routes_admin import router as admin_router
+from app.routes_manager import router as manager_router
 from app.routes_user import router as user_router
 from app.theme import get_appearance
 
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(user_router)
     app.include_router(admin_router)
+    app.include_router(manager_router)
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next):

@@ -734,7 +734,7 @@ async def admin_change_role(
     admin: dict[str, Any] = Depends(require_admin),
 ):
     verify_csrf(request, admin, form_token=csrf_token)
-    if role not in ("user", "admin"):
+    if role not in ("user", "manager", "admin"):
         raise HTTPException(status_code=400, detail="Некорректная роль")
 
     with db_session() as conn:
@@ -742,7 +742,7 @@ async def admin_change_role(
         if not target:
             raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-        if target["id"] == admin["id"] and role == "user":
+        if target["id"] == admin["id"] and role != "admin":
             admin_count = conn.execute(
                 "SELECT COUNT(*) FROM users WHERE role = 'admin'"
             ).fetchone()[0]
@@ -752,6 +752,8 @@ async def admin_change_role(
                 )
 
         conn.execute("UPDATE users SET role = ? WHERE id = ?", (role, user_id))
+        if role != "manager":
+            conn.execute("DELETE FROM group_managers WHERE user_id = ?", (user_id,))
 
     return RedirectResponse(url="/admin/users", status_code=303)
 
@@ -1696,6 +1698,22 @@ async def admin_group_detail(
         ).fetchall()
         available_users = [dict(u) for u in all_users if u["id"] not in member_ids]
 
+        managers_rows = conn.execute(
+            """
+            SELECT u.id, u.name, u.email, u.provider, gman.assigned_at
+            FROM group_managers gman
+            JOIN users u ON u.id = gman.user_id
+            WHERE gman.group_id = ?
+            ORDER BY u.name COLLATE NOCASE ASC
+            """,
+            (group_id,),
+        ).fetchall()
+        manager_ids = {r["id"] for r in managers_rows}
+        all_managers = conn.execute(
+            "SELECT id, name, email, provider FROM users WHERE role = 'manager' ORDER BY name COLLATE NOCASE ASC"
+        ).fetchall()
+        available_managers = [dict(u) for u in all_managers if u["id"] not in manager_ids]
+
         members = []
         c_list = list(assigned_ids)
         total_c = len(c_list)
@@ -1740,6 +1758,8 @@ async def admin_group_detail(
             "assigned_ids": assigned_ids,
             "members": members,
             "available_users": available_users,
+            "managers": [dict(r) for r in managers_rows],
+            "available_managers": available_managers,
         },
     )
 
@@ -1813,6 +1833,47 @@ async def admin_remove_group_member(
     with db_session() as conn:
         conn.execute(
             "DELETE FROM group_members WHERE group_id = ? AND user_id = ?",
+            (group_id, user_id),
+        )
+    return RedirectResponse(url=f"/admin/groups/{group_id}", status_code=303)
+
+
+@router.post("/groups/{group_id}/managers/add")
+async def admin_add_group_manager(
+    request: Request,
+    group_id: int,
+    user_id: int = Form(...),
+    csrf_token: str = Form(default=""),
+    admin: dict[str, Any] = Depends(require_admin),
+):
+    verify_csrf(request, admin, form_token=csrf_token)
+    with db_session() as conn:
+        target = conn.execute(
+            "SELECT id, role FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if not target or target["role"] != "manager":
+            raise HTTPException(
+                status_code=400, detail="Назначить руководителем можно только пользователя с ролью «Руководитель»"
+            )
+        conn.execute(
+            "INSERT OR IGNORE INTO group_managers (group_id, user_id) VALUES (?, ?)",
+            (group_id, user_id),
+        )
+    return RedirectResponse(url=f"/admin/groups/{group_id}", status_code=303)
+
+
+@router.post("/groups/{group_id}/managers/{user_id}/remove")
+async def admin_remove_group_manager(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    csrf_token: str = Form(default=""),
+    admin: dict[str, Any] = Depends(require_admin),
+):
+    verify_csrf(request, admin, form_token=csrf_token)
+    with db_session() as conn:
+        conn.execute(
+            "DELETE FROM group_managers WHERE group_id = ? AND user_id = ?",
             (group_id, user_id),
         )
     return RedirectResponse(url=f"/admin/groups/{group_id}", status_code=303)

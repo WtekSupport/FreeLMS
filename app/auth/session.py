@@ -153,6 +153,14 @@ def require_admin(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any
     return user
 
 
+def require_manager(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    if user.get("is_blocked"):
+        raise HTTPException(status_code=403, detail="Учётная запись заблокирована")
+    if user.get("role") not in ("manager", "admin"):
+        raise HTTPException(status_code=403, detail="Доступ запрещён")
+    return user
+
+
 def verify_csrf(
     request: Request,
     user: dict[str, Any],

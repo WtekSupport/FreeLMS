@@ -7,7 +7,7 @@ from typing import Iterator
 
 from app.config import get_settings
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
 
@@ -181,6 +181,39 @@ def init_db(db_path: Path | None = None) -> None:
                 SELECT id, provider, provider_uid, name, email, avatar_url, role, is_blocked, created_at, last_login_at FROM users;
                 DROP TABLE users;
                 ALTER TABLE users_new RENAME TO users;
+                """
+            )
+            conn.execute("PRAGMA foreign_keys = ON;")
+        if current_version < 12:
+            conn.commit()
+            conn.execute("PRAGMA foreign_keys = OFF;")
+            conn.executescript(
+                """
+                CREATE TABLE users_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    provider TEXT NOT NULL CHECK (provider IN ('google', 'yandex', 'vk')),
+                    provider_uid TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    email TEXT NULL,
+                    avatar_url TEXT NULL,
+                    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'manager', 'admin')),
+                    is_blocked INTEGER NOT NULL DEFAULT 0,
+                    created_at DATETIME NOT NULL DEFAULT (datetime('now')),
+                    last_login_at DATETIME NOT NULL DEFAULT (datetime('now')),
+                    UNIQUE(provider, provider_uid)
+                );
+                INSERT INTO users_new (id, provider, provider_uid, name, email, avatar_url, role, is_blocked, created_at, last_login_at)
+                SELECT id, provider, provider_uid, name, email, avatar_url, role, is_blocked, created_at, last_login_at FROM users;
+                DROP TABLE users;
+                ALTER TABLE users_new RENAME TO users;
+
+                CREATE TABLE IF NOT EXISTS group_managers (
+                    group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    assigned_at DATETIME NOT NULL DEFAULT (datetime('now')),
+                    PRIMARY KEY (group_id, user_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_group_managers_user ON group_managers(user_id);
                 """
             )
             conn.execute("PRAGMA foreign_keys = ON;")

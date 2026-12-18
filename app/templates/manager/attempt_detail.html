@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Попытка №{{ attempt.attempt_no }} — Кабинет руководителя — FreeLMS{% endblock %}
+{% block content %}
+{% include "manager/_nav.html" %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+  <h1 style="margin:0;">Попытка №{{ attempt.attempt_no }} — {{ attempt.course_title }}</h1>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/manager/attempts/{{ attempt.id }}.xlsx" class="btn btn-sm" download>Выгрузить ответы в XLSX</a>
+    <a href="/manager/attempts/{{ attempt.id }}.csv" class="btn btn-secondary btn-sm" download>Выгрузить ответы в CSV</a>
+  </div>
+</div>
+
+<div class="card">
+  <p style="margin:0;">
+    <strong>Пользователь:</strong> {{ attempt.user_name }} ({{ "Google" if attempt.provider == 'google' else ("Яндекс ID" if attempt.provider == 'yandex' else "VK") }})<br>
+    <strong>Курс:</strong> {{ attempt.course_title }} (версия v{{ attempt.course_version }}, SCORM {{ attempt.scorm_version }})<br>
+    <strong>Статус:</strong>
+    {% if attempt.completion_status == 'completed' %}Завершён
+    {% elif attempt.completion_status == 'incomplete' %}В процессе
+    {% else %}Не начат{% endif %}
+    {% if attempt.success_status == 'passed' %} · Зачёт
+    {% elif attempt.success_status == 'failed' %} · Незачёт{% endif %}<br>
+    <strong>Балл:</strong> {{ attempt.score_raw if attempt.score_raw is not none else "—" }}
+    (мин.: {{ attempt.score_min if attempt.score_min is not none else "—" }}, макс.: {{ attempt.score_max if attempt.score_max is not none else "—" }})<br>
+    <strong>Затраченное время:</strong> {{ attempt.time_fmt }}
+  </p>
+</div>
+
+<h2 style="margin:20px 0 12px 0;">Ответы на вопросы теста</h2>
+{% if not interactions %}
+  <div class="card">
+    <p class="muted" style="margin:0;">Ответов на вопросы нет.</p>
+    {% if suspend_info.raw %}
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer;">Показать данные состояния курса</summary>
+        {% if suspend_info.summary %}
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+            {% for label, val in suspend_info.summary %}
+              <span class="meta-pill">{{ label }}: <strong>{{ val }}</strong></span>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <pre style="white-space:pre-wrap; word-break:break-word; margin-top:8px;">{{ suspend_info.pretty }}</pre>
+        {% if suspend_info.compressed %}
+          <details style="margin-top:8px;">
+            <summary class="muted" style="cursor:pointer; font-size:0.82rem;">Исходная сжатая строка (suspend_data)</summary>
+            <pre style="white-space:pre-wrap; word-break:break-all; font-size:0.78rem;">{{ suspend_info.raw }}</pre>
+          </details>
+        {% endif %}
+      </details>
+    {% endif %}
+  </div>
+{% else %}
+  {% for i in interactions %}
+  <div class="card question-card">
+    <div class="question-head">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <strong>Вопрос №{{ i.idx + 1 }}</strong>
+        <span class="meta-pill">{{ i.type_label }}</span>
+        {% if i.weighting is not none %}
+          <span class="meta-pill">Вес: {{ i.weighting }}</span>
+        {% endif %}
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        {% if i.result == 'correct' %}
+          <span class="badge badge-completed">Верно</span>
+        {% elif i.result in ('incorrect', 'wrong') %}
+          <span class="badge badge-failed">Неверно</span>
+        {% elif i.result %}
+          <span class="badge badge-new">{{ i.result }}</span>
+        {% endif %}
+        {% if i.timestamp %}
+          <span class="muted" style="font-size:0.8rem;">{{ i.timestamp }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if i.description %}
+      <div class="question-desc">{{ i.description }}</div>
+    {% endif %}
+    {% if i.interaction_id %}
+      <div class="muted" style="font-size:0.78rem; word-break:break-all; margin-bottom:12px;">
+        Код вопроса: <code>{{ i.interaction_id }}</code>
+      </div>
+    {% endif %}
+
+    <div class="answers-grid">
+      <div class="answer-box">
+        <div class="answer-label">Ответ пользователя</div>
+        {% if i.user_items %}
+          <ul class="answer-list">
+            {% for item in i.user_items %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="muted">—</div>
+        {% endif %}
+      </div>
+
+      <div class="answer-box">
+        <div class="answer-label">Правильный ответ</div>
+        {% if i.correct_items %}
+          <ul class="answer-list">
+            {% for item in i.correct_items %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="muted">—</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<div class="card">
+  <details>
+    <summary>Технические данные прохождения</summary>
+    <pre>{{ raw_cmi_pretty }}</pre>
+  </details>
+</div>
+{% endblock %}

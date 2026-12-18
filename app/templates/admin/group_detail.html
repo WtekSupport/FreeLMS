@@ -54,6 +54,54 @@
 </div>
 
 <div class="card">
+  <h2 style="margin-top:0;">Руководители группы ({{ managers | length }})</h2>
+  {% if available_managers %}
+  <form method="post" action="/admin/groups/{{ group.id }}/managers/add" class="filters">
+    <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+    <div>
+      <label class="muted">Назначить руководителя</label><br>
+      <select name="user_id" required style="min-width:260px;">
+        {% for m in available_managers %}
+          <option value="{{ m.id }}">{{ m.name }}{% if m.email %} ({{ m.email }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-sm">Назначить</button>
+  </form>
+  {% elif not managers %}
+    <p class="muted" style="margin:0 0 8px 0;">Нет пользователей с ролью «Руководитель». Назначьте роль в разделе <a href="/admin/users">Пользователи</a>.</p>
+  {% endif %}
+
+  {% if managers %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Руководитель</th>
+            <th>Почта</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for man in managers %}
+          <tr>
+            <td><a href="/admin/users/{{ man.id }}"><strong>{{ man.name }}</strong></a></td>
+            <td class="muted">{{ man.email or "—" }}</td>
+            <td style="text-align:right;">
+              <form method="post" action="/admin/groups/{{ group.id }}/managers/{{ man.id }}/remove" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Снять</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
   <h2 style="margin-top:0;">Участники ({{ members | length }})</h2>
 
   {% if available_users %}

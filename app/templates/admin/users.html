@@ -67,6 +67,7 @@
               <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
               <select name="role">
                 <option value="user" {% if u.role == 'user' %}selected{% endif %}>Пользователь</option>
+                <option value="manager" {% if u.role == 'manager' %}selected{% endif %}>Руководитель</option>
                 <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Администратор</option>
               </select>
               <button type="submit" class="icon-btn" title="Сохранить роль">

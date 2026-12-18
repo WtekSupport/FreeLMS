@@ -366,3 +366,56 @@ def test_auth_visibility_scorm_commit_and_admin(env_setup):
         assert "Академия Авто" in custom_home
         assert "Программа обучения" in custom_home
         assert 'data-bg="sky"' in custom_home
+
+
+def test_manager_role_and_group_scoping(env_setup):
+    _, packages_dir = env_setup
+    _make_scorm_zip(packages_dir / "beta.zip", title="Beta Course", scorm_version="1.2")
+
+    app = create_app()
+    with TestClient(app) as client:
+        admin_id, admin_tok, admin_csrf = _insert_user("google", "adm", "Админ", "admin@example.com", "admin")
+        mgr_id, mgr_tok, mgr_csrf = _insert_user("yandex", "mgr1", "Руководитель А", "mgr@example.com", "user")
+        u1_id, u1_tok, u1_csrf = _insert_user("google", "u1", "Слушатель Группы А", "u1@example.com", "user")
+        u2_id, u2_tok, u2_csrf = _insert_user("google", "u2", "Слушатель Группы Б", "u2@example.com", "user")
+
+        # Both learners create attempts
+        client.cookies.set(SESSION_COOKIE, u1_tok)
+        att1_id = client.get("/api/attempts/current?course=beta").json()["attempt_id"]
+        client.cookies.set(SESSION_COOKIE, u2_tok)
+        att2_id = client.get("/api/attempts/current?course=beta").json()["attempt_id"]
+
+        # Admin promotes mgr1 to 'manager', creates 2 groups, assigns mgr1 only to Group A
+        client.cookies.set(SESSION_COOKIE, admin_tok)
+        assert client.post(
+            f"/admin/users/{mgr_id}/role",
+            data={"role": "manager", "csrf_token": admin_csrf},
+            follow_redirects=False,
+        ).status_code == 303
+
+        r_ga = client.post("/admin/groups/create", data={"name": "Группа А", "csrf_token": admin_csrf}, follow_redirects=False)
+        ga_id = int(r_ga.headers["location"].rsplit("/", 1)[-1])
+        r_gb = client.post("/admin/groups/create", data={"name": "Группа Б", "csrf_token": admin_csrf}, follow_redirects=False)
+        gb_id = int(r_gb.headers["location"].rsplit("/", 1)[-1])
+
+        client.post(f"/admin/groups/{ga_id}/members/add", data={"user_id": u1_id, "csrf_token": admin_csrf}, follow_redirects=False)
+        client.post(f"/admin/groups/{gb_id}/members/add", data={"user_id": u2_id, "csrf_token": admin_csrf}, follow_redirects=False)
+        client.post(f"/admin/groups/{ga_id}/managers/add", data={"user_id": mgr_id, "csrf_token": admin_csrf}, follow_redirects=False)
+
+        # Manager sees shortened /manager panel, blocked from /admin
+        client.cookies.set(SESSION_COOKIE, mgr_tok)
+        assert client.get("/admin").status_code == 403
+        assert "Кабинет руководителя" in client.get("/").text
+
+        dash_html = client.get("/manager").text
+        assert "Группа А" in dash_html
+        assert "Группа Б" not in dash_html
+
+        prog_html = client.get("/manager/progress").text
+        assert "Слушатель Группы А" in prog_html
+        assert "Слушатель Группы Б" not in prog_html
+
+        assert client.get(f"/manager/attempts/{att1_id}").status_code == 200
+        assert client.get(f"/manager/attempts/{att2_id}").status_code == 404
+        assert client.get("/manager/progress.xlsx").status_code == 200
+        assert client.get("/manager/progress.csv").status_code == 200

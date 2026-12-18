@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL,
     email TEXT NULL,
     avatar_url TEXT NULL,
-    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'manager', 'admin')),
     is_blocked INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT (datetime('now')),
     last_login_at DATETIME NOT NULL DEFAULT (datetime('now')),
@@ -113,7 +113,15 @@ CREATE TABLE IF NOT EXISTS group_courses (
     PRIMARY KEY (group_id, course_id)
 );
 
+CREATE TABLE IF NOT EXISTS group_managers (
+    group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    assigned_at DATETIME NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (group_id, user_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_group_members_user ON group_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_group_managers_user ON group_managers(user_id);
 CREATE INDEX IF NOT EXISTS idx_group_courses_course ON group_courses(course_id);
 
 CREATE TABLE IF NOT EXISTS categories (

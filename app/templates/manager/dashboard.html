@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Кабинет руководителя — FreeLMS{% endblock %}
+{% block content %}
+{% include "manager/_nav.html" %}
+
+<div class="page-header">
+  <h1>Назначенные учебные группы</h1>
+</div>
+
+<div class="card">
+  {% if not groups %}
+    <p class="muted" style="margin:0;">Вам пока не назначены учебные группы. Обратитесь к администратору.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Группа</th>
+            <th>Участники</th>
+            <th>Курсы программы</th>
+            <th>Выполнение</th>
+            <th>Средний балл</th>
+            <th style="text-align:right;">Отчёты</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td>
+              <strong>{{ g.name }}</strong>
+              {% if g.description %}
+                <div class="muted" style="font-size:0.82rem;">{{ g.description }}</div>
+              {% endif %}
+            </td>
+            <td>{{ g.members_count }}</td>
+            <td>{{ g.courses_count }}</td>
+            <td style="min-width:140px;">
+              <div><strong>{{ g.completion_pct }}%</strong></div>
+              <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ g.completion_pct }}%;"></div></div>
+            </td>
+            <td>{{ g.avg_score_fmt }}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <div style="display:inline-flex; gap:6px; align-items:center;">
+                <a href="/manager/progress?group_id={{ g.id }}" class="btn btn-sm">Прогресс →</a>
+                <a href="/manager/progress.xlsx?group_id={{ g.id }}" class="btn btn-secondary btn-sm" download>XLSX</a>
+                <a href="/manager/progress.csv?group_id={{ g.id }}" class="btn btn-secondary btn-sm" download>CSV</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Последние активности в ваших группах</h2>
+  {% if not recent %}
+    <p class="muted" style="margin:0;">Активности пока нет.</p>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Слушатель</th>
+            <th>Курс</th>
+            <th>Статус</th>
+            <th>Балл</th>
+            <th>Последняя активность</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td><strong>{{ r.user_name }}</strong></td>
+            <td>{{ r.course_title }} <span class="muted">(№{{ r.attempt_no }})</span></td>
+            <td>
+              {% if r.success_status == 'passed' %}
+                <span class="badge badge-completed">Зачёт</span>
+              {% elif r.success_status == 'failed' %}
+                <span class="badge badge-failed">Незачёт</span>
+              {% elif r.completion_status == 'completed' %}
+                <span class="badge badge-completed">Завершён</span>
+              {% elif r.completion_status == 'incomplete' %}
+                <span class="badge badge-in_progress">В процессе</span>
+              {% else %}
+                <span class="badge badge-new">Не начат</span>
+              {% endif %}
+            </td>
+            <td>{{ r.score_fmt or "—" }}</td>
+            <td class="muted">{{ r.activity_fmt }}</td>
+            <td style="text-align:right;">
+              <a href="/manager/attempts/{{ r.id }}" class="btn btn-secondary btn-sm">Ответы →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

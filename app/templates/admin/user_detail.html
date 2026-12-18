@@ -33,7 +33,7 @@
       <p class="muted" style="margin:0;">
         Вход через: <strong>{{ "Google" if target_user.provider == 'google' else ("Яндекс ID" if target_user.provider == 'yandex' else "VK") }}</strong> ·
         Почта: {{ target_user.email or "—" }} ·
-        Роль: <strong>{{ "Администратор" if target_user.role == 'admin' else "Пользователь" }}</strong> ·
+        Роль: <strong>{{ "Администратор" if target_user.role == 'admin' else ("Руководитель" if target_user.role == 'manager' else "Пользователь") }}</strong> ·
         Последний вход: {{ target_user.last_login_at }}
       </p>
     </div>
